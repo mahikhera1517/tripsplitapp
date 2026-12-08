@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TripSplit</title>
+<style>
+:root{--bg:#EAF0F3;--ink:#12263A;--pn:#fff;--ln:#D5DEE5;--ac:#E8A317;--tl:#0E7C7B;--rd:#B83B2E;--mu:#5B6B7A}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px}
+header{background:var(--ink);color:#fff;padding:18px 16px 14px}
+h1{font:700 26px Georgia,serif;margin:0}h2{font:700 19px Georgia,serif;margin:0 0 10px}
+.meta{color:#B9C7D3;font-size:14px;margin-top:2px}
+.ribbon{margin-top:12px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-weight:600}
+.ribbon i{font-style:normal;background:var(--ac);color:var(--ink);border-radius:99px;padding:0 7px;font-size:14px}
+.badge{display:inline-block;background:var(--ac);color:var(--ink);font-size:13px;font-weight:700;border-radius:6px;padding:1px 8px;margin-left:8px}
+.as{margin-top:12px;font-size:14px;color:#B9C7D3}.as select{width:auto;display:inline-block;margin-left:6px;padding:4px 8px}
+main{max-width:720px;margin:0 auto;padding:12px}
+section{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:12px}
+input,select,button{font:inherit}input,select{width:100%;padding:10px;border:1px solid var(--ln);border-radius:8px;margin:4px 0 8px;background:#fff;color:var(--ink)}
+label{display:block;font-size:14px;color:var(--mu)}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{border:0;border-radius:8px;padding:10px 14px;background:var(--tl);color:#fff;font-weight:600;cursor:pointer}
+button.g{background:#E3EAEF;color:var(--ink)}button.d{background:#F6DEDA;color:var(--rd)}button.s{padding:5px 9px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+.stop{border-left:4px solid var(--tl);padding:4px 0 4px 12px}.stop small,.item small,.empty{color:var(--mu)}
+.leg{margin:6px 0 6px 6px;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mu)}.leg select{width:auto;margin:0}
+.acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}.item:last-child{border:0}
+.amt{font-weight:700;white-space:nowrap;text-align:right}.pos{color:var(--tl)}.neg{color:var(--rd)}
+.pp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--ink);padding:4px 0}.pp input[type=checkbox]{width:auto;margin:0}.pp .ex{width:120px;margin:0}
+.bar{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center;font-size:14px;margin:5px 0}.bar div{background:#E3EAEF;border-radius:6px;height:14px}.bar b{display:block;height:14px;border-radius:6px;background:var(--tl)}
+.day{background:var(--ac)!important}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;text-align:right;border-bottom:1px solid var(--ln)}td:first-child,th:first-child{text-align:left}
+.pay{padding:10px;background:#E7F3F2;border-radius:8px;margin:6px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--ln);display:flex;padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:12px 2px;font-size:13px}nav button.on{color:var(--tl);box-shadow:inset 0 3px 0 var(--tl)}
+#toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90%}
+</style></head><body>
+<div id="toast" role="status"></div><div id="app"></div>
+<nav><button data-t="route" onclick="go('route')">Route</button><button data-t="exp" onclick="go('exp')">Expenses</button><button data-t="bal" onclick="go('bal')">Balances</button><button data-t="ppl" onclick="go('ppl')">People</button><button data-t="sum" onclick="go('sum')">Summary</button></nav>
+<script>
+const $=s=>document.querySelector(s),KEY='tripsplit-v1',uid=()=>Math.random().toString(36).slice(2,8);
+const SYM={INR:'₹',USD:'$',EUR:'€'},CATS=['stay','food','transport','activities','shopping','other'];
+const MODES={car:['🚗','Car / cab'],bus:['🚌','Bus'],train:['🚆','Train'],flight:['✈️','Flight'],bike:['🏍️','Bike / two-wheeler'],walk:['🚶','Walking']};
+function demo(){const m=(id,n,r,j)=>({id,name:n,role:r,joined:j,left:null});
+return{trip:{name:'Rajasthan Trip',origin:'Delhi',dest:'Udaipur',start:'2026-12-10',end:'2026-12-15',cur:'INR',closed:false,code:'RAJ-'+uid().toUpperCase()},
+members:[m('a','Aman','admin','2026-12-10'),m('r','Riya','member','2026-12-10'),m('k','Karan','member','2026-12-10'),m('n','Neha','member','2026-12-13')],
+stops:[{id:'s1',name:'Delhi',mode:'train',arr:'',dep:'2026-12-10T06:00',notes:'New Delhi station'},{id:'s2',name:'Jaipur',mode:'car',arr:'2026-12-10T13:00',dep:'2026-12-12T09:00',notes:'Hotel booked'},{id:'s3',name:'Ajmer',mode:'car',arr:'2026-12-12T11:00',dep:'2026-12-12T16:00',notes:'Added on day 3'},{id:'s4',name:'Pushkar',mode:'bus',arr:'2026-12-12T17:00',dep:'2026-12-13T12:00',notes:''},{id:'s5',name:'Udaipur',mode:'car',arr:'2026-12-13T19:00',dep:'2026-12-15T10:00',notes:'City palace'}],
+expenses:[{id:'e1',title:'Jaipur hotel',amount:900000,cat:'stay',date:'2026-12-10',payer:'a',type:'equal',people:['a','r','k'],fixed:true,exact:{}},{id:'e2',title:'Dinner in Jaipur',amount:240000,cat:'food',date:'2026-12-11',payer:'r',type:'equal',people:['a','r','k'],fixed:false,exact:{}},{id:'e3',title:'Scooter rental',amount:120000,cat:'transport',date:'2026-12-13',payer:'k',type:'equal',people:['a','r','k','n'],fixed:false,exact:{}}]}}
+let S;try{S=JSON.parse(localStorage[KEY])}catch(e){S=demo()}
+let me=S.members[0].id,tab='route',editStop=null;
+const save=()=>{try{localStorage[KEY]=JSON.stringify(S)}catch(e){}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f=p=>(SYM[S.trip.cur]||S.trip.cur+' ')+(p/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nm=id=>(S.members.find(m=>m.id===id)||{name:'?'}).name;
+const isAdmin=()=>(S.members.find(m=>m.id===me)||{}).role==='admin';
+const dayOf=d=>Math.round((new Date(d)-new Date(S.trip.start))/864e5)+1;
+const elig=(m,d)=>m.joined<=d&&(!m.left||d<=m.left);
+const clamp=()=>{const t=new Date().toISOString().slice(0,10);return t<S.trip.start?S.trip.start:t>S.trip.end?S.trip.end:t};
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3000)}
+function go(t){tab=t;render()}
+/* ---- money logic (deterministic, integer paise) ---- */
+function split(e){const r={};if(e.type==='exact'){e.people.forEach(i=>r[i]=e.exact[i]||0);return r}
+const n=e.people.length,b=Math.floor(e.amount/n);let x=e.amount-b*n;e.people.forEach(i=>{r[i]=b+(x>0?(x--,1):0)});return r}
+function calc(){const paid={},cons={};S.members.forEach(m=>{paid[m.id]=0;cons[m.id]=0});
+S.expenses.forEach(e=>{paid[e.payer]+=e.amount;const sp=split(e);for(const i in sp)cons[i]+=sp[i]});return{paid,cons}}
+function settle(){const c=calc(),cr=[],db=[];S.members.forEach(m=>{const n=c.paid[m.id]-c.cons[m.id];if(n>0)cr.push({id:m.id,a:n});else if(n<0)db.push({id:m.id,a:-n})});
+cr.sort((a,b)=>b.a-a.a);db.sort((a,b)=>b.a-a.a);const out=[];let i=0,j=0;
+while(i<cr.length&&j<db.length){const t=Math.min(cr[i].a,db[j].a);out.push({from:db[j].id,to:cr[i].id,a:t});cr[i].a-=t;db[j].a-=t;if(!cr[i].a)i++;if(!db[j].a)j++}return out}
+/* ---- views ---- */
+function render(){const t=S.trip;
+const rib=S.stops.map((s,i)=>esc(s.name)+(i<S.stops.length-1?` <i>${MODES[s.mode||'car'][0]}</i> `:'')).join('');
+$('#app').innerHTML=`<header><h1>${esc(t.name)}${t.closed?'<span class=badge>Closed</span>':''}</h1><div class=meta>${esc(t.origin)} to ${esc(t.dest)} · ${t.start} – ${t.end} · ${t.cur}</div><div class=ribbon>${rib}</div><div class=as>Viewing as<select onchange="me=this.value;render()">${S.members.map(m=>`<option value="${m.id}" ${m.id===me?'selected':''}>${esc(m.name)} (${m.role})</option>`).join('')}</select></div></header><main>${({route:vRoute,exp:vExp,bal:vBal,ppl:vPpl,sum:vSum})[tab]()}</main>`;
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+if(tab==='exp'&&!t.closed)refPeople(true)}
+function dur(s){if(!s.arr||!s.dep)return'';const h=(new Date(s.dep)-new Date(s.arr))/36e5;return h>0?' · stay '+(h>=24?(h/24).toFixed(1).replace('.0','')+' days':Math.round(h)+' h'):''}
+function vRoute(){const c=S.trip.closed,n=S.stops.length;let h='';
+if(!c){const e=editStop?S.stops.find(s=>s.id===editStop):{};
+h+=`<section><h2>${editStop?'Edit stop':'Add a stop'}</h2><input id=sn placeholder="Stop name" value="${esc(e.name)}"><div class=row><label>Arrive<input id=sa type=datetime-local value="${e.arr||''}"></label><label>Depart<input id=sd type=datetime-local value="${e.dep||''}"></label></div><input id=sno placeholder="Notes (optional)" value="${esc(e.notes)}">`;
+if(!editStop)h+=`<label>Insert after<select id=sp>${S.stops.map((s,i)=>`<option value=${i+1} ${i===n-2?'selected':''}>${esc(s.name)}</option>`).join('')}<option value=0>At the very start</option></select></label>`;
+h+=`<button onclick="saveStop()">${editStop?'Save stop':'Add stop'}</button> ${editStop?'<button class=g onclick="editStop=null;render()">Cancel</button>':''}</section>`}
+h+='<section><h2>Route</h2>'+(n?'':'<p class=empty>No stops yet. Add your first stop above.</p>');
+S.stops.forEach((s,i)=>{h+=`<div class=stop><b>${i+1}. ${esc(s.name)}</b><br><small>${s.arr?'Arrive '+s.arr.replace('T',' '):''}${s.dep?' · Depart '+s.dep.replace('T',' '):''}${dur(s)}</small>${s.notes?'<br><small>'+esc(s.notes)+'</small>':''}`;
+if(!c)h+=`<div class=acts><button class="g s" onclick="mv(${i},-1)" ${i?'':'disabled'}>Up</button><button class="g s" onclick="mv(${i},1)" ${i<n-1?'':'disabled'}>Down</button><button class="g s" onclick="editStop='${s.id}';render()">Edit</button><button class="d s" onclick="delStop(${i})">Delete</button></div>`;
+h+='</div>';
+if(i<n-1)h+=`<div class=leg>Travel mode<select ${c?'disabled':''} onchange="setMode('${s.id}',this.value)">${Object.entries(MODES).map(([k,v])=>`<option value=${k} ${k===(s.mode||'car')?'selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select>to ${esc(S.stops[i+1].name)}</div>`});
+return h+'</section>'}
+function saveStop(){const n=$('#sn').value.trim();if(!n)return toast('Enter a stop name');
+const o={name:n,arr:$('#sa').value,dep:$('#sd').value,notes:$('#sno').value.trim()};
+if(editStop){Object.assign(S.stops.find(s=>s.id===editStop),o);editStop=null}else S.stops.splice(+$('#sp').value,0,{id:uid(),mode:'car',...o});
+save();render();toast('Route saved')}
+function mv(i,d){const a=S.stops;[a[i],a[i+d]]=[a[i+d],a[i]];save();render()}
+function delStop(i){if(confirm('Delete this stop?')){S.stops.splice(i,1);save();render()}}
+function setMode(id,m){S.stops.find(s=>s.id===id).mode=m;save();render();toast('Travel mode saved')}
+function vExp(){const c=S.trip.closed;let h='';
+if(!c)h+=`<section><h2>Add expense</h2><input id=xtt placeholder="What was it for?"><div class=row><label>Amount (${S.trip.cur})<input id=xa type=number inputmode=decimal step=0.01 min=0></label><label>Date<input id=xd type=date value="${clamp()}" min="${S.trip.start}" max="${S.trip.end}" onchange="refPeople(true)"></label></div>
+<div class=row><label>Category<select id=xc>${CATS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Paid by<select id=xp>${S.members.map(m=>`<option value=${m.id} ${m.id===me?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label></div>
+<label>Split<select id=xt onchange="refPeople(false)"><option value=equal>Equally among selected</option><option value=exact>Exact amounts</option></select></label>
+<div id=ppl></div><label class=pp><input type=checkbox id=xf style="width:auto;margin:0"> Fixed cost booked in advance</label><button onclick="addExp()">Add expense</button></section>`;
+h+='<section><h2>Expenses</h2>';
+if(!S.expenses.length)h+='<p class=empty>No expenses yet. Add the first one above.</p>';
+[...S.expenses].sort((a,b)=>b.date.localeCompare(a.date)).forEach(e=>{h+=`<div class=item><div><b>${esc(e.title)}</b>${e.fixed?' <small>(fixed)</small>':''}<br><small>Day ${dayOf(e.date)} · ${e.cat} · paid by ${esc(nm(e.payer))} · ${e.type==='exact'?'exact amounts':'equal'} among ${e.people.map(nm).map(esc).join(', ')}</small></div><div class=amt>${f(e.amount)}${!c&&(isAdmin()||e.payer===me)?`<br><button class="d s" onclick="delExp('${e.id}')">Delete</button>`:''}</div></div>`});
+return h+'</section>'}
+function refPeople(reset){const d=$('#xd').value,ty=$('#xt').value,adm=isAdmin(),keep={},ev={};
+document.querySelectorAll('#ppl [data-p]').forEach(c=>keep[c.dataset.p]=c.checked);document.querySelectorAll('#ppl [data-e]').forEach(c=>ev[c.dataset.e]=c.value);
+$('#ppl').innerHTML=S.members.map(m=>{const ok=elig(m,d),on=reset?ok:(keep[m.id]!==undefined?keep[m.id]:ok);
+return`<label class=pp><input type=checkbox data-p=${m.id} ${on?'checked':''} ${!ok&&!adm?'disabled':''}> ${esc(m.name)}${ok?'':' <small>(not on trip that day'+(adm?', admin can include':'')+')</small>'}<input class=ex type=number step=0.01 min=0 data-e=${m.id} placeholder="amount" value="${ev[m.id]||''}" style="display:${ty==='exact'?'block':'none'}"></label>`}).join('')}
+function addExp(){const g=i=>$(i).value,title=g('#xtt').trim(),amt=Math.round(parseFloat(g('#xa'))*100),d=g('#xd'),ty=g('#xt');
+const ids=[...document.querySelectorAll('#ppl [data-p]:checked')].map(c=>c.dataset.p);
+if(!title||!(amt>0)||!d)return toast('Enter a title, an amount above 0 and a date');
+if(!ids.length)return toast('Select at least one person to split with');
+const e={id:uid(),title,amount:amt,cat:g('#xc'),date:d,payer:g('#xp'),type:ty,people:ids,fixed:$('#xf').checked,exact:{}};
+if(ty==='exact'){let s=0;ids.forEach(i=>{const v=Math.round((parseFloat($(`[data-e="${i}"]`).value)||0)*100);e.exact[i]=v;s+=v});if(s!==amt)return toast(`Exact amounts add up to ${f(s)} but the total is ${f(amt)}`)}
+S.expenses.push(e);save();render();toast('Expense added')}
+function delExp(id){if(confirm('Delete this expense?')){S.expenses=S.expenses.filter(e=>e.id!==id);save();render()}}
+function vBal(){const c=calc();let h='<section><h2>Running balances</h2>';
+S.members.forEach(m=>{const n=c.paid[m.id]-c.cons[m.id];h+=`<div class=item><b>${esc(m.name)}</b><span class="amt ${n>=0?'pos':'neg'}">${n===0?'Settled up':n>0?'is owed '+f(n):'owes '+f(-n)}</span></div>`});
+const st=settle();h+='</section><section><h2>If everyone settled now</h2>'+(st.length?st.map(p=>`<div class=pay><b>${esc(nm(p.from))}</b> pays <b>${esc(nm(p.to))}</b> ${f(p.a)}</div>`).join(''):'<p class=empty>Nothing to settle yet.</p>');return h+'</section>'}
+function vPpl(){const adm=isAdmin(),t=S.trip;let h=`<section><h2>People</h2><p><small>Join code: <b>${esc(t.code)}</b></small></p>`;
+S.members.forEach(m=>{h+=`<div class=item><div><b>${esc(m.name)}</b> <small>(${m.role})</small><br><small>Joined ${m.joined}${m.left?' · Left '+m.left:''}</small></div>${adm&&!t.closed?(m.left?`<button class="g s" onclick="leave('${m.id}',null)">Mark active</button>`:`<button class="d s" onclick="leave('${m.id}',clamp())">Mark left</button>`):''}</div>`});
+h+=`</section>${t.closed?'':`<section><h2>Join the trip</h2><input id=jn placeholder="Your name"><label>Join date<input id=jd type=date value="${clamp()}" min="${t.start}" max="${t.end}"></label><button onclick="join()">Join trip</button><p><small>Joiners are only charged for expenses dated on or after their join date.</small></p></section>`}`;
+if(adm)h+=`<section><h2>Trip settings</h2><input id=tn value="${esc(t.name)}" placeholder="Trip name"><div class=row><input id=to value="${esc(t.origin)}" placeholder="Origin"><input id=td value="${esc(t.dest)}" placeholder="Destination"></div><div class=row><input id=ts type=date value="${t.start}"><input id=te type=date value="${t.end}"></div><select id=tc>${Object.keys(SYM).map(k=>`<option ${k===t.cur?'selected':''}>${k}</option>`).join('')}</select><button onclick="saveTrip()">Save settings</button> <button class=g onclick="newTrip()">Start new trip</button> <button class=g onclick="resetDemo()">Reset demo</button></section>`;
+return h}
+function leave(id,d){S.members.find(m=>m.id===id).left=d;save();render()}
+function join(){const n=$('#jn').value.trim();if(!n)return toast('Enter your name');const id=uid();S.members.push({id,name:n,role:'member',joined:$('#jd').value,at:new Date().toISOString(),left:null});me=id;save();render();toast('Welcome aboard, '+n)}
+function saveTrip(){Object.assign(S.trip,{name:$('#tn').value.trim()||'Trip',origin:$('#to').value.trim(),dest:$('#td').value.trim(),start:$('#ts').value,end:$('#te').value,cur:$('#tc').value});save();render();toast('Settings saved')}
+function newTrip(){const a=prompt('Your name (you become the trip admin)');if(!a)return;const o=$('#to').value.trim()||'Start',d=$('#td').value.trim()||'End',id=uid();
+S={trip:{name:$('#tn').value.trim()||'New trip',origin:o,dest:d,start:$('#ts').value,end:$('#te').value,cur:$('#tc').value,closed:false,code:'TRIP-'+uid().toUpperCase()},members:[{id,name:a,role:'admin',joined:$('#ts').value,left:null}],stops:[{id:uid(),name:o,mode:'car',arr:'',dep:'',notes:''},{id:uid(),name:d,mode:'car',arr:'',dep:'',notes:''}],expenses:[]};me=id;tab='route';save();render()}
+function resetDemo(){if(confirm('Replace everything with the demo trip?')){S=demo();me='a';save();render()}}
+function bar(l,v,mx,cl){return`<div class=bar><span>${l}</span><div><b class="${cl||''}" style="width:${mx?Math.round(v/mx*100):0}%"></b></div><span>${f(v)}</span></div>`}
+function vSum(){const c=calc(),tot=S.expenses.reduce((a,e)=>a+e.amount,0),cat={},day={},t=S.trip;
+S.expenses.forEach(e=>{cat[e.cat]=(cat[e.cat]||0)+e.amount;const d=dayOf(e.date);day[d]=(day[d]||0)+e.amount});
+const nd=Math.min(Math.max(dayOf(t.end),1),60),days=[];for(let i=1;i<=nd;i++)days.push([i,day[i]||0]);
+const mc=Math.max(0,...Object.values(cat)),md=Math.max(0,...days.map(x=>x[1])),st=settle();
+let h=`<section><h2>${t.closed?'Final summary':'Trip summary (live)'}</h2><p style="font-size:28px;font-weight:700;margin:0">${f(tot)}</p><small>total trip cost</small>`;
+h+=isAdmin()?`<p><button onclick="S.trip.closed=!S.trip.closed;save();render()">${t.closed?'Reopen trip':'Close trip'}</button></p>`:'<p><small>Only the trip admin can close the trip.</small></p>';
+h+='</section>';
+if(!S.expenses.length)return h+'<section><p class=empty>Add expenses to see the breakdown and settlement.</p></section>';
+h+='<section><h2>Paid vs. consumed</h2><table><tr><th>Person</th><th>Paid</th><th>Spent</th><th>Net</th></tr>'+S.members.map(m=>{const n=c.paid[m.id]-c.cons[m.id];return`<tr><td>${esc(m.name)}</td><td>${f(c.paid[m.id])}</td><td>${f(c.cons[m.id])}</td><td class="${n>=0?'pos':'neg'}">${f(n)}</td></tr>`}).join('')+'</table></section>';
+h+='<section><h2>By category</h2>'+Object.entries(cat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>bar(k,v,mc)).join('')+'</section>';
+h+='<section><h2>Day-wise spending</h2>'+days.map(([d,v])=>bar('Day '+d,v,md,'day')).join('')+'</section>';
+h+='<section><h2>Settlement plan</h2>'+(st.length?st.map(p=>`<div class=pay><b>${esc(nm(p.from))}</b> pays <b>${esc(nm(p.to))}</b> ${f(p.a)}</div>`).join('')+`<p><small>${st.length} payment${st.length>1?'s':''} settle everyone.</small></p>`:'<p class=empty>Everyone is settled up.</p>')+'</section>';
+return h}
+render();
+</script></body></html>
